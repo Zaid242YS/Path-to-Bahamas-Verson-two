@@ -1,0 +1,811 @@
+from pathlib import Path
+
+html = r'''<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bahamas Airbnb Pricing + ROI Calculator Pro</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root{
+      --navy:#0d2f45;
+      --navy-2:#164c6f;
+      --teal:#1f7a8c;
+      --sand:#f6f3eb;
+      --mint:#edf7f4;
+      --white:#ffffff;
+      --gray-1:#17212b;
+      --gray-2:#44505c;
+      --gray-3:#6c7883;
+      --gray-4:#d8dee5;
+      --good:#127a33;
+      --warn:#b56a00;
+      --bad:#a32121;
+      --shadow:0 10px 30px rgba(0,0,0,.10);
+      --radius:18px;
+    }
+
+    body{
+      font-family: Arial, Helvetica, sans-serif;
+      background: linear-gradient(135deg, #f8fbfd 0%, #eef5f8 100%);
+      color: var(--gray-1);
+      padding: 22px;
+      line-height: 1.45;
+    }
+
+    .app{ max-width: 1500px; margin: 0 auto; }
+
+    .hero{
+      background: linear-gradient(135deg, var(--navy), var(--navy-2));
+      color: white;
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+
+    .hero h1{ font-size: 2rem; margin-bottom: 10px; }
+    .hero p{ color: #d9e7f1; max-width: 1000px; }
+
+    .toolbar{
+      margin-top: 16px;
+      display:flex;
+      flex-wrap:wrap;
+      gap:10px;
+    }
+
+    button{
+      border:none;
+      border-radius: 10px;
+      padding: 11px 15px;
+      font-weight: 700;
+      cursor:pointer;
+    }
+    .btn-light{ background:#fff; color:var(--navy); }
+    .btn-teal{ background:var(--teal); color:#fff; }
+    .btn-danger{ background:#962222; color:#fff; }
+
+    .layout{
+      display:grid;
+      grid-template-columns: 380px 1fr;
+      gap: 22px;
+      align-items:start;
+    }
+
+    .sidebar,.main{ display:grid; gap:20px; }
+
+    .card{
+      background:#fff;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .card h2{
+      color: var(--navy);
+      font-size: 1.18rem;
+      margin-bottom: 12px;
+    }
+
+    .muted{ color: var(--gray-3); font-size: .92rem; margin-bottom: 12px; }
+
+    .form-group{ margin-bottom: 13px; }
+    label{
+      display:block;
+      margin-bottom:6px;
+      font-size:.92rem;
+      font-weight:700;
+      color: var(--gray-2);
+    }
+
+    input, select{
+      width:100%;
+      padding: 11px 12px;
+      border:1px solid var(--gray-4);
+      border-radius: 10px;
+      font-size: .96rem;
+      background:white;
+    }
+
+    input:focus, select:focus{
+      outline:2px solid #c8e6ea;
+      border-color: var(--teal);
+    }
+
+    .two-col{ display:grid; grid-template-columns:1fr 1fr; gap: 12px; }
+    .three-col{ display:grid; grid-template-columns:repeat(3, 1fr); gap: 12px; }
+    .six-col{ display:grid; grid-template-columns:repeat(6, 1fr); gap: 8px; }
+
+    .kpis{
+      display:grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+
+    .kpi{
+      background: linear-gradient(180deg, #fff, #f7fbfd);
+      border:1px solid #e0edf1;
+      border-radius: 16px;
+      padding: 16px;
+      min-height: 106px;
+    }
+
+    .kpi .title{
+      font-size:.84rem;
+      color:var(--gray-2);
+      margin-bottom:8px;
+      font-weight:700;
+    }
+
+    .kpi .value{
+      font-size:1.36rem;
+      font-weight:800;
+      color:var(--navy);
+      word-break: break-word;
+    }
+
+    table{
+      width:100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td{
+      border:1px solid #e5ebef;
+      padding: 10px 11px;
+      font-size:.93rem;
+      text-align:left;
+      vertical-align:top;
+    }
+
+    th{
+      background:#edf6f9;
+      color:var(--navy);
+      font-weight:700;
+    }
+
+    .banner{
+      background:#f7fbfc;
+      border-left:5px solid var(--teal);
+      padding: 14px;
+      border-radius: 10px;
+      margin-top: 12px;
+    }
+
+    .good{ color:var(--good); font-weight:700; }
+    .warn{ color:var(--warn); font-weight:700; }
+    .bad{ color:var(--bad); font-weight:700; }
+
+    .chart-wrap{
+      background: #fbfdff;
+      border:1px solid #e4edf2;
+      border-radius: 16px;
+      padding: 16px;
+    }
+
+    canvas{
+      width:100%;
+      max-width:100%;
+      height:340px;
+      display:block;
+      background:white;
+      border-radius: 12px;
+      border:1px solid #eef2f5;
+    }
+
+    .report-box{
+      white-space: pre-line;
+      font-size:.96rem;
+      background:#fbfdfa;
+      border:1px solid #e2eee7;
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .small-note{ font-size:.84rem; color:var(--gray-3); margin-top:10px; }
+
+    @media (max-width: 1200px){
+      .layout{ grid-template-columns: 1fr; }
+      .kpis{ grid-template-columns: repeat(2, 1fr); }
+      .six-col{ grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 760px){
+      body{ padding:12px; }
+      .two-col,.three-col,.kpis,.six-col{ grid-template-columns: 1fr; }
+      .hero h1{ font-size:1.55rem; }
+    }
+
+    @media print{
+      body{ background:white; padding:0; }
+      .sidebar, .toolbar{ display:none !important; }
+      .layout{ display:block; }
+      .card, .hero{ box-shadow:none; border:1px solid #ccc; margin-bottom:14px; }
+      canvas{ border:1px solid #aaa; }
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <section class="hero">
+    <h1>Bahamas Airbnb Pricing + ROI Calculator Pro</h1>
+    <p>
+      A single-file business calculator for testing seasonal pricing, direct-booking economics,
+      Airbnb fee drag, annual operating margins, debt service, ROI, cash-on-cash return, and monthly
+      revenue patterns for a Bahamas vacation rental project.
+    </p>
+    <div class="toolbar">
+      <button class="btn-light" onclick="calculateAll()">Calculate</button>
+      <button class="btn-teal" onclick="saveData()">Save Data</button>
+      <button class="btn-teal" onclick="loadData()">Load Saved Data</button>
+      <button class="btn-teal" onclick="window.print()">Print / Save PDF</button>
+      <button class="btn-danger" onclick="clearAllData()">Clear Data</button>
+    </div>
+  </section>
+
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="card">
+        <h2>Property Profile</h2>
+        <div class="form-group">
+          <label>Property Name</label>
+          <input id="propertyName" type="text" value="Ansari Signature Villa" />
+        </div>
+        <div class="form-group">
+          <label>Island / Area</label>
+          <input id="island" type="text" value="Nassau" />
+        </div>
+        <div class="two-col">
+          <div class="form-group">
+            <label>Bedrooms</label>
+            <input id="bedrooms" type="number" min="1" value="4" />
+          </div>
+          <div class="form-group">
+            <label>Bathrooms</label>
+            <input id="bathrooms" type="number" min="1" value="3" />
+          </div>
+        </div>
+        <div class="two-col">
+          <div class="form-group">
+            <label>Guest Capacity</label>
+            <input id="guestCapacity" type="number" min="1" value="8" />
+          </div>
+          <div class="form-group">
+            <label>Average Stay (nights)</label>
+            <input id="avgStay" type="number" min="1" step="0.1" value="4.5" />
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Project Cost</h2>
+        <div class="form-group"><label>Land Cost ($)</label><input id="landCost" type="number" min="0" value="180000" /></div>
+        <div class="form-group"><label>Construction Cost ($)</label><input id="constructionCost" type="number" min="0" value="575000" /></div>
+        <div class="form-group"><label>Furnishing / Setup ($)</label><input id="furnishingCost" type="number" min="0" value="70000" /></div>
+        <div class="form-group"><label>Closing / Permits / Legal ($)</label><input id="closingCost" type="number" min="0" value="30000" /></div>
+        <div class="form-group"><label>Reserve / Contingency ($)</label><input id="reserveCost" type="number" min="0" value="35000" /></div>
+      </div>
+
+      <div class="card">
+        <h2>Financing</h2>
+        <div class="form-group"><label>Down Payment ($)</label><input id="downPayment" type="number" min="0" value="300000" /></div>
+        <div class="two-col">
+          <div class="form-group"><label>Interest Rate %</label><input id="interestRate" type="number" min="0" step="0.01" value="8.25" /></div>
+          <div class="form-group"><label>Loan Term (years)</label><input id="loanTerm" type="number" min="1" value="20" /></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Channel Mix</h2>
+        <div class="muted">Use this to compare direct-booking economics with platform-heavy bookings.</div>
+        <div class="form-group"><label>Airbnb / VRBO Booking Share %</label><input id="platformBookingShare" type="number" min="0" max="100" value="75" /></div>
+        <div class="form-group"><label>Direct Booking Share %</label><input id="directBookingShare" type="number" min="0" max="100" value="25" /></div>
+        <div class="form-group"><label>Platform Fee % on Platform Revenue</label><input id="platformPct" type="number" min="0" step="0.1" value="3" /></div>
+        <div class="form-group"><label>Direct Booking Processing Fee %</label><input id="directFeePct" type="number" min="0" step="0.1" value="1.5" /></div>
+      </div>
+
+      <div class="card">
+        <h2>Seasonal Pricing & Occupancy</h2>
+        <div class="muted">Enter monthly nightly rates and expected occupancy. This drives the chart dashboard and annual results.</div>
+        <table>
+          <thead>
+            <tr><th>Month</th><th>Rate $</th><th>Occ %</th></tr>
+          </thead>
+          <tbody id="seasonalInputBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Income & Expense Inputs</h2>
+        <div class="form-group"><label>Cleaning Fee per Booking ($)</label><input id="cleaningFee" type="number" min="0" value="240" /></div>
+        <div class="form-group"><label>Other Annual Income ($)</label><input id="extraIncome" type="number" min="0" value="12000" /></div>
+        <div class="form-group"><label>Property Management % of Revenue</label><input id="managementPct" type="number" min="0" step="0.1" value="18" /></div>
+        <div class="form-group"><label>Maintenance % of Revenue</label><input id="maintenancePct" type="number" min="0" step="0.1" value="7" /></div>
+        <div class="form-group"><label>VAT / Tax % of Revenue</label><input id="vatPct" type="number" min="0" step="0.1" value="10" /></div>
+        <div class="form-group"><label>Utilities Annual ($)</label><input id="utilitiesAnnual" type="number" min="0" value="14000" /></div>
+        <div class="form-group"><label>Insurance Annual ($)</label><input id="insuranceAnnual" type="number" min="0" value="9000" /></div>
+        <div class="form-group"><label>Internet / TV Annual ($)</label><input id="internetAnnual" type="number" min="0" value="1800" /></div>
+        <div class="form-group"><label>Supplies / Restocking Annual ($)</label><input id="suppliesAnnual" type="number" min="0" value="4200" /></div>
+        <div class="form-group"><label>Marketing Annual ($)</label><input id="marketingAnnual" type="number" min="0" value="5000" /></div>
+        <div class="form-group"><label>Support Labor Annual ($)</label><input id="staffAnnual" type="number" min="0" value="7000" /></div>
+        <div class="form-group"><label>Miscellaneous Annual ($)</label><input id="miscAnnual" type="number" min="0" value="4500" /></div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="card">
+        <h2>Dashboard</h2>
+        <div class="kpis">
+          <div class="kpi"><div class="title">Total Project Cost</div><div class="value" id="kpiTotalCost">$0</div></div>
+          <div class="kpi"><div class="title">Loan Amount</div><div class="value" id="kpiLoanAmount">$0</div></div>
+          <div class="kpi"><div class="title">Annual Gross Revenue</div><div class="value" id="kpiGrossRevenue">$0</div></div>
+          <div class="kpi"><div class="title">Annual Cash Flow</div><div class="value" id="kpiCashFlow">$0</div></div>
+          <div class="kpi"><div class="title">ROI</div><div class="value" id="kpiROI">0%</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Monthly Chart Dashboard</h2>
+        <div class="three-col">
+          <div class="chart-wrap">
+            <h3 style="margin-bottom:10px;color:#164c6f;">Monthly Revenue</h3>
+            <canvas id="revenueChart" width="900" height="340"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <h3 style="margin-bottom:10px;color:#164c6f;">Monthly Occupancy</h3>
+            <canvas id="occupancyChart" width="900" height="340"></canvas>
+          </div>
+          <div class="chart-wrap">
+            <h3 style="margin-bottom:10px;color:#164c6f;">Monthly Cash Flow Proxy</h3>
+            <canvas id="cashFlowChart" width="900" height="340"></canvas>
+          </div>
+        </div>
+        <div class="small-note">The cash-flow proxy allocates annual fixed expenses and debt service across months for planning visibility.</div>
+      </div>
+
+      <div class="card">
+        <h2>Annual Operating Summary</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Metric</th>
+              <th>Annual Result</th>
+              <th>Interpretation</th>
+            </tr>
+          </thead>
+          <tbody id="annualSummaryBody"></tbody>
+        </table>
+        <div class="banner" id="annualComment"></div>
+      </div>
+
+      <div class="card">
+        <h2>Direct Booking vs Platform Comparison</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Item</th>
+              <th>Platform Bookings</th>
+              <th>Direct Bookings</th>
+              <th>Total</th>
+            </tr>
+          </thead>
+          <tbody id="channelComparisonBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Monthly Performance Table</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th>Nights</th>
+              <th>Booked Nights</th>
+              <th>Rate</th>
+              <th>Occupancy</th>
+              <th>Room Revenue</th>
+              <th>Bookings</th>
+              <th>Cleaning Collected</th>
+              <th>Total Revenue</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Executive Report</h2>
+        <div class="report-box" id="reportBox">No report generated yet.</div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script>
+const monthNames = [
+  "January","February","March","April","May","June",
+  "July","August","September","October","November","December"
+];
+const monthDays = [31,28,31,30,31,30,31,31,30,31,30,31];
+
+const defaultSeasonal = [
+  {rate: 760, occ: 78},
+  {rate: 790, occ: 82},
+  {rate: 820, occ: 80},
+  {rate: 690, occ: 68},
+  {rate: 650, occ: 62},
+  {rate: 620, occ: 58},
+  {rate: 640, occ: 60},
+  {rate: 630, occ: 57},
+  {rate: 610, occ: 52},
+  {rate: 670, occ: 61},
+  {rate: 740, occ: 74},
+  {rate: 810, occ: 84}
+];
+
+function buildSeasonalInputs(){
+  const tbody = document.getElementById('seasonalInputBody');
+  tbody.innerHTML = '';
+  defaultSeasonal.forEach((m, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${monthNames[i]}</td>
+      <td><input id="rate_${i}" type="number" min="0" value="${m.rate}" style="padding:8px" /></td>
+      <td><input id="occ_${i}" type="number" min="0" max="100" value="${m.occ}" style="padding:8px" /></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function getNum(id){
+  const v = parseFloat(document.getElementById(id).value);
+  return isNaN(v) ? 0 : v;
+}
+function getText(id){
+  return document.getElementById(id).value.trim();
+}
+function money(v){
+  return new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(v || 0);
+}
+function pct(v){
+  return `${(v || 0).toFixed(1)}%`;
+}
+function loanPayment(principal, annualRate, years){
+  if(principal <= 0) return 0;
+  const r = annualRate / 100 / 12;
+  const n = years * 12;
+  if(r === 0) return principal / n;
+  return principal * r / (1 - Math.pow(1 + r, -n));
+}
+function classifyROI(roi){
+  if(roi >= 18) return '<span class="good">Strong</span>';
+  if(roi >= 10) return '<span class="warn">Moderate</span>';
+  return '<span class="bad">Weak</span>';
+}
+
+function getProjectTotals(){
+  const totalProjectCost =
+    getNum('landCost') +
+    getNum('constructionCost') +
+    getNum('furnishingCost') +
+    getNum('closingCost') +
+    getNum('reserveCost');
+
+  const downPayment = getNum('downPayment');
+  const loanAmount = Math.max(totalProjectCost - downPayment, 0);
+  const annualDebtService = loanPayment(loanAmount, getNum('interestRate'), getNum('loanTerm')) * 12;
+  const cashInvested = totalProjectCost - loanAmount;
+
+  return { totalProjectCost, loanAmount, annualDebtService, cashInvested };
+}
+
+function calculateAll(){
+  const avgStay = Math.max(getNum('avgStay'), 1);
+  const cleaningFee = getNum('cleaningFee');
+  const extraIncome = getNum('extraIncome');
+
+  const platformBookingShare = getNum('platformBookingShare') / 100;
+  const directBookingShare = getNum('directBookingShare') / 100;
+  const totalShare = platformBookingShare + directBookingShare || 1;
+
+  const platformRevenueShare = platformBookingShare / totalShare;
+  const directRevenueShare = directBookingShare / totalShare;
+
+  const platformPct = getNum('platformPct') / 100;
+  const directFeePct = getNum('directFeePct') / 100;
+
+  const managementPct = getNum('managementPct') / 100;
+  const maintenancePct = getNum('maintenancePct') / 100;
+  const vatPct = getNum('vatPct') / 100;
+
+  const fixedExpenses =
+    getNum('utilitiesAnnual') +
+    getNum('insuranceAnnual') +
+    getNum('internetAnnual') +
+    getNum('suppliesAnnual') +
+    getNum('marketingAnnual') +
+    getNum('staffAnnual') +
+    getNum('miscAnnual');
+
+  const monthly = [];
+  let annualBookedNights = 0;
+  let annualBookings = 0;
+  let annualRoomRevenue = 0;
+  let annualCleaningCollected = 0;
+  let annualTotalRevenuePreExtra = 0;
+
+  for(let i=0;i<12;i++){
+    const rate = getNum(`rate_${i}`);
+    const occ = getNum(`occ_${i}`);
+    const nights = monthDays[i];
+    const bookedNights = nights * (occ / 100);
+    const bookings = bookedNights / avgStay;
+    const roomRevenue = bookedNights * rate;
+    const cleaningCollected = bookings * cleaningFee;
+    const totalRevenue = roomRevenue + cleaningCollected;
+
+    annualBookedNights += bookedNights;
+    annualBookings += bookings;
+    annualRoomRevenue += roomRevenue;
+    annualCleaningCollected += cleaningCollected;
+    annualTotalRevenuePreExtra += totalRevenue;
+
+    monthly.push({
+      month: monthNames[i],
+      nights, bookedNights, rate, occ, bookings,
+      roomRevenue, cleaningCollected, totalRevenue
+    });
+  }
+
+  const grossRevenue = annualTotalRevenuePreExtra + extraIncome;
+
+  const platformRevenue = grossRevenue * platformRevenueShare;
+  const directRevenue = grossRevenue * directRevenueShare;
+
+  const platformFees = platformRevenue * platformPct;
+  const directFees = directRevenue * directFeePct;
+  const management = grossRevenue * managementPct;
+  const maintenance = grossRevenue * maintenancePct;
+  const vat = grossRevenue * vatPct;
+  const cleaningOperationalCost = annualBookings * cleaningFee;
+
+  const totalExpenses =
+    platformFees +
+    directFees +
+    management +
+    maintenance +
+    vat +
+    cleaningOperationalCost +
+    fixedExpenses;
+
+  const noi = grossRevenue - totalExpenses;
+  const project = getProjectTotals();
+  const cashFlow = noi - project.annualDebtService;
+  const cashOnCash = project.cashInvested > 0 ? (cashFlow / project.cashInvested) * 100 : 0;
+  const roi = project.totalProjectCost > 0 ? (cashFlow / project.totalProjectCost) * 100 : 0;
+  const payback = cashFlow > 0 ? project.cashInvested / cashFlow : 0;
+  const avgNightlyRate = annualBookedNights > 0 ? annualRoomRevenue / annualBookedNights : 0;
+  const annualOcc = annualBookedNights / 365 * 100;
+
+  renderKPIs(project, grossRevenue, cashFlow, roi);
+  renderAnnualSummary({
+    annualBookedNights, annualBookings, grossRevenue, annualRoomRevenue, annualCleaningCollected,
+    platformRevenue, directRevenue, platformFees, directFees, management, maintenance, vat,
+    cleaningOperationalCost, fixedExpenses, totalExpenses, noi, cashFlow, cashOnCash, roi, payback,
+    avgNightlyRate, annualOcc, project
+  });
+  renderChannelComparison({platformRevenue, directRevenue, platformFees, directFees, grossRevenue});
+  renderMonthlyTable(monthly);
+  renderReport({
+    monthly, grossRevenue, annualOcc, avgNightlyRate, totalExpenses, noi, cashFlow, cashOnCash, roi,
+    payback, project, annualBookedNights, annualBookings, platformRevenue, directRevenue, fixedExpenses
+  });
+  drawCharts(monthly, {
+    totalExpenses, project, grossRevenue
+  });
+}
+
+function renderKPIs(project, grossRevenue, cashFlow, roi){
+  document.getElementById('kpiTotalCost').textContent = money(project.totalProjectCost);
+  document.getElementById('kpiLoanAmount').textContent = money(project.loanAmount);
+  document.getElementById('kpiGrossRevenue').textContent = money(grossRevenue);
+  document.getElementById('kpiCashFlow').textContent = money(cashFlow);
+  document.getElementById('kpiROI').textContent = `${roi.toFixed(1)}%`;
+}
+
+function renderAnnualSummary(d){
+  const body = document.getElementById('annualSummaryBody');
+  body.innerHTML = '';
+
+  const rows = [
+    ['Average Nightly Rate', money(d.avgNightlyRate), 'Blended rate across all months'],
+    ['Annual Occupancy', pct(d.annualOcc), 'Overall yearly utilization'],
+    ['Annual Booked Nights', d.annualBookedNights.toFixed(0), 'Total nights sold'],
+    ['Annual Bookings', d.annualBookings.toFixed(1), 'Estimated turnovers'],
+    ['Gross Revenue', money(d.grossRevenue), 'Room + cleaning + other income'],
+    ['Total Expenses', money(d.totalExpenses), 'All annual operating costs'],
+    ['NOI', money(d.noi), 'Income before debt service'],
+    ['Annual Debt Service', money(d.project.annualDebtService), 'Loan payment burden'],
+    ['Cash Flow After Debt', money(d.cashFlow), 'What remains after operations and financing'],
+    ['Cash-on-Cash Return', `${d.cashOnCash.toFixed(1)}%`, 'Return on cash invested'],
+    ['ROI', `${d.roi.toFixed(1)}%`, 'Return on total project cost'],
+    ['Simple Payback', d.payback > 0 ? `${d.payback.toFixed(1)} years` : 'Not achieved', 'Time to recover cash invested']
+  ];
+
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td>`;
+    body.appendChild(tr);
+  });
+
+  let msg = '';
+  if(d.roi >= 18){
+    msg = `This model looks <span class="good">strong</span>. The projected ROI is ${d.roi.toFixed(1)}% and annual cash flow is ${money(d.cashFlow)}.`;
+  } else if(d.roi >= 10){
+    msg = `This model looks <span class="warn">workable but needs optimization</span>. The projected ROI is ${d.roi.toFixed(1)}%.`;
+  } else {
+    msg = `This model looks <span class="bad">weak at current assumptions</span>. Nightly rate, occupancy, financing, or expenses need revision.`;
+  }
+  msg += ` Overall rating: ${classifyROI(d.roi)}.`;
+  document.getElementById('annualComment').innerHTML = msg;
+}
+
+function renderChannelComparison(d){
+  const body = document.getElementById('channelComparisonBody');
+  body.innerHTML = '';
+
+  const totalFees = d.platformFees + d.directFees;
+  const rows = [
+    ['Revenue', money(d.platformRevenue), money(d.directRevenue), money(d.grossRevenue)],
+    ['Channel Fees', money(d.platformFees), money(d.directFees), money(totalFees)],
+    ['Net After Channel Fees', money(d.platformRevenue - d.platformFees), money(d.directRevenue - d.directFees), money(d.grossRevenue - totalFees)]
+  ];
+
+  rows.forEach(r => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td>`;
+    body.appendChild(tr);
+  });
+}
+
+function renderMonthlyTable(monthly){
+  const body = document.getElementById('monthlyTableBody');
+  body.innerHTML = '';
+  monthly.forEach(m => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td>${m.month}</td>
+      <td>${m.nights}</td>
+      <td>${m.bookedNights.toFixed(1)}</td>
+      <td>${money(m.rate)}</td>
+      <td>${pct(m.occ)}</td>
+      <td>${money(m.roomRevenue)}</td>
+      <td>${m.bookings.toFixed(1)}</td>
+      <td>${money(m.cleaningCollected)}</td>
+      <td>${money(m.totalRevenue)}</td>
+    `;
+    body.appendChild(tr);
+  });
+}
+
+function renderReport(d){
+  const propertyName = getText('propertyName') || 'Unnamed Property';
+  const island = getText('island') || 'Unspecified';
+  const bedrooms = getNum('bedrooms');
+  const bathrooms = getNum('bathrooms');
+  const guestCapacity = getNum('guestCapacity');
+
+  const bestMonth = d.monthly.reduce((a,b) => b.totalRevenue > a.totalRevenue ? b : a, d.monthly[0]);
+  const weakestMonth = d.monthly.reduce((a,b) => b.totalRevenue < a.totalRevenue ? b : a, d.monthly[0]);
+
+  const report = `
+EXECUTIVE SNAPSHOT
+
+Property: ${propertyName}
+Location: ${island}
+Configuration: ${bedrooms} BR / ${bathrooms} BA
+Guest Capacity: ${guestCapacity}
+
+CAPITAL STACK
+Total Project Cost: ${money(d.project.totalProjectCost)}
+Loan Amount: ${money(d.project.loanAmount)}
+Cash Invested: ${money(d.project.cashInvested)}
+Annual Debt Service: ${money(d.project.annualDebtService)}
+
+OPERATING RESULTS
+Average Nightly Rate: ${money(d.avgNightlyRate)}
+Annual Occupancy: ${pct(d.annualOcc)}
+Annual Booked Nights: ${d.annualBookedNights.toFixed(0)}
+Annual Bookings: ${d.annualBookings.toFixed(1)}
+Gross Revenue: ${money(d.grossRevenue)}
+Total Expenses: ${money(d.totalExpenses)}
+NOI: ${money(d.noi)}
+Cash Flow After Debt: ${money(d.cashFlow)}
+Cash-on-Cash Return: ${d.cashOnCash.toFixed(1)}%
+ROI: ${d.roi.toFixed(1)}%
+Simple Payback: ${d.payback > 0 ? `${d.payback.toFixed(1)} years` : 'Not achieved'}
+
+SEASONAL INSIGHT
+Best Revenue Month: ${bestMonth.month} at ${money(bestMonth.totalRevenue)}
+Weakest Revenue Month: ${weakestMonth.month} at ${money(weakestMonth.totalRevenue)}
+
+CHANNEL MIX
+Platform Revenue: ${money(d.platformRevenue)}
+Direct Revenue: ${money(d.directRevenue)}
+
+BOTTOM-LINE INTERPRETATION
+${d.roi >= 18
+  ? 'This property model looks strong. The current assumptions suggest an investable vacation-rental asset, subject to local due diligence.'
+  : d.roi >= 10
+  ? 'This property model may work, but it needs sharper pricing, stronger direct-booking performance, or tighter expense discipline.'
+  : 'This property model is not yet attractive. Rework financing assumptions, improve rate strategy, or reduce cost structure before proceeding.'}
+
+MARGIN IMPROVEMENT IDEAS
+1. Increase direct-booking share to reduce platform fee drag.
+2. Protect high-season rates instead of discounting peak months.
+3. Add profitable upsells such as airport transfer, chef packages, or excursion partnerships.
+4. Lower turnover friction by targeting longer average stays.
+5. Treat low-season months as strategy months: bundles, promotions, and repeat-guest offers.
+  `.trim();
+
+  document.getElementById('reportBox').textContent = report;
+}
+
+function drawAxes(ctx, width, height, labels){
+  const left = 50, right = width - 20, top = 20, bottom = height - 35;
+  ctx.strokeStyle = '#9fb3c0';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(left, top);
+  ctx.lineTo(left, bottom);
+  ctx.lineTo(right, bottom);
+  ctx.stroke();
+
+  const stepX = (right - left) / (labels.length - 1 || 1);
+  ctx.fillStyle = '#5b6975';
+  ctx.font = '12px Arial';
+  labels.forEach((lab, i) => {
+    const x = left + stepX * i;
+    ctx.fillText(lab.slice(0,3), x - 10, bottom + 18);
+  });
+
+  return {left, right, top, bottom};
+}
+
+function drawLineChart(canvasId, labels, values, yFormatter){
+  const canvas = document.getElementById(canvasId);
+  const ctx = canvas.getContext('2d');
+  const width = canvas.width, height = canvas.height;
+  ctx.clearRect(0,0,width,height);
+
+  const {left, right, top, bottom} = drawAxes(ctx, width, height, labels);
+  const max = Math.max(...values, 1);
+  const min = Math.min(0, ...values);
+  const range = max - min || 1;
+  const stepX = (right - left) / (labels.length - 1 || 1);
+
+  ctx.strokeStyle = '#1f7a8c';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+
+  values.forEach((v,i) => {
+    const x = left + stepX * i;
+    const y = bottom - ((v - min) / range) * (bottom - top);
+    if(i === 0) ctx.moveTo(x,y);
+    else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+
+  ctx.fillStyle = '#164c6f';
+  values.forEach((v,i) => {
+    const x = left + stepX * i;
+    const y = bottom - ((v - min) / range) * (bottom - top);
+    ctx.beginPath();
+    ctx.arc(x,y,4,0,Math.PI*2);
+    ctx.fill();
+  });
+
+  ctx.fillStyle = '#44505c';
+  ctx.font = '12px Arial';
+  ctx.fillText(yFormatter(max), 5, top + 4);
+  ctx.fillText(y
